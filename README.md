@@ -20,6 +20,10 @@ Zoom으로 주 1회, 두 교시 수업을 진행합니다. 제가 PPT를 화면 
 
 실습에서는 반복문으로 모든 자동차의 거리를 바꾸고, 선택한 자동차에만 부스터를 주는 코드를 작성합니다. 개념 설명부터 단계별 문제와 정답까지 18장에 담았습니다.
 
+## 10회차 · 챗GPT 활용 특강
+
+C언어 진도를 한 회 쉬고, 챗GPT에게 질문하고 이어서 부탁하는 방법을 화면 공유로 소개합니다. 학생이 자동차 게임의 색·장애물·제목을 정하면 멘토가 VS Code에서 AI의 도움으로 기능을 한 가지씩 만들고 함께 실행 결과를 확인합니다. [특강 구성과 수업 자료](weeks/10/README.md)를 참고합니다. 수업 실시 여부와 결과는 아직 기록되지 않았습니다.
+
 ## 주차별 자료
 
 | 주차 | 주제 | 자료 |
@@ -32,6 +36,7 @@ Zoom으로 주 1회, 두 교시 수업을 진행합니다. 제가 PPT를 화면 
 | 6주차 | 별 피라미드와 반복문 | [수업 PPT](weeks/06/C%EC%96%B8%EC%96%B4_6%ED%9A%8C%EC%B0%A8_%EB%B3%84%ED%94%BC%EB%9D%BC%EB%AF%B8%EB%93%9C_%EB%B0%98%EB%B3%B5%EB%AC%B8_90%EB%B6%84_%EC%88%98%EC%97%85%EC%9E%90%EB%A3%8C%20%281%29.pptx) |
 | 7주차 | 반복문 복습 | [수업 PPT](weeks/07/C%EC%96%B8%EC%96%B4_7%ED%9A%8C%EC%B0%A8_%ED%95%9C%EB%8B%AC%EB%A7%8C%EC%9D%98_%EB%B3%B5%EC%8A%B5_%EB%B0%98%EB%B3%B5%EB%AC%B8_90%EB%B6%84_%EC%88%98%EC%97%85%EC%9E%90%EB%A3%8C%283%29.pptx) · [몬스터 잡기 보충 PPT](weeks/07/extras/C%EC%96%B8%EC%96%B4_%EC%B6%94%EA%B0%80%EC%8B%A4%EC%8A%B5_%EB%AA%AC%EC%8A%A4%ED%84%B0%EC%9E%A1%EA%B8%B0%EA%B2%8C%EC%9E%84_PPT%282%29.pptx) |
 | 8주차 | 보물 동굴 탈출 | [수업 PPT](weeks/08/C%EC%96%B8%EC%96%B4_8%ED%9A%8C%EC%B0%A8_%EB%B3%B4%EB%AC%BC%EB%8F%99%EA%B5%B4%ED%83%88%EC%B6%9C_%EC%8B%9C%EA%B0%81%EC%9E%90%EB%A3%8C%EB%B3%B4%EA%B0%95.pptx) |
+| 10회차 특강 | 챗GPT 소개와 자동차 게임 만들기 | [특강 안내 및 발표 자료](weeks/10/README.md) |
 | 9주차 | 배열과 부스터 레이스 | [수업 PPT](weeks/09/C%EC%96%B8%EC%96%B4_9%EC%A3%BC%EC%B0%A8_%EB%B0%B0%EC%97%B4%EA%B3%BC_%EB%B6%80%EC%8A%A4%ED%84%B0%EB%A0%88%EC%9D%B4%EC%8A%A4.pptx) · [기존 연습용 코드](weeks/09/practice/) |
 
 수업 자료는 `weeks/NN/`에, 보충 활동은 해당 주차의 `extras/`에 둡니다.
