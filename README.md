@@ -26,15 +26,9 @@ C언어 진도를 한 주 쉬고, 챗GPT에게 질문하고 이어서 부탁하�
 
 ## VS Code에서 10주차 게임 개발
 
-10주차 특강의 게임 파일은 [development/](development/)에 저장합니다. 저장소를 복제한 뒤 VS Code에서 `development` 폴더만 열면 새 프로젝트처럼 시작할 수 있습니다. 현재는 폴더 유지를 위한 `.gitkeep` 외에 게임 코드가 없습니다. 학생이 원하는 게임을 정한 후 이 안에 첫 파일을 만듭니다.
+VS Code에서 새 **빈 폴더**를 열고 [10주차 멘토용 시작 프롬프트](weeks/10/README.md#멘토용-시작-프롬프트)를 Codex에 붙여넣습니다. Codex가 열린 폴더에 저장소를 복제하고 Git 연결을 확인한 다음, 학생에게 어떤 게임을 만들고 싶은지 묻습니다. 학생이 정하기 전까지 게임 코드나 장르를 미리 만들지 않습니다.
 
-처음 한 번은 Windows PowerShell에서 원하는 작업 위치로 이동한 다음 실행합니다. PR #9가 병합되기 전에는 아래 브랜치를 사용하고, 병합된 뒤 새로 복제할 때는 `--branch week10-pptx-and-week-label`을 생략하면 됩니다.
-
-```powershell
-git clone --branch week10-pptx-and-week-label https://github.com/ssw12099/2026_volunteer_mentoring.git
-```
-
-VS Code의 **파일 → 폴더 열기**에서 복제된 `2026_volunteer_mentoring/development`를 선택합니다. 터미널에서 `git status`를 실행해 부모 저장소의 브랜치가 보이는지 확인합니다. VS Code의 소스 제어에 저장소가 안 보이면 설정에서 `Git: Open Repository In Parent Folders`를 `always`로 바꾸거나 저장소 최상위 폴더를 열어 주세요. 수업 후에는 `development`에서 `git add .`, `git commit -m "10주차 학생 선택 게임 실습"`, `git push`로 저장합니다.
+게임 파일은 [development/](development/)에 만듭니다. 이 폴더는 현재 `.gitkeep`만 있습니다. 수업이 끝나면 Codex에 **“수업 끝, 저장해줘”**라고 말해 게임 파일을 커밋·푸시합니다. Git 인증이 필요할 때만 Codex의 안내를 따라 로그인합니다.
 
 ## 주차별 자료
 
