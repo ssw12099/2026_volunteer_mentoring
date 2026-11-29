@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>점수 운 게임</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: #fff8e9;
+      color: #27233b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at 15% 15%, #ffe3ad 0 8%, transparent 9%),
+                  radial-gradient(circle at 85% 80%, #d9f5e5 0 10%, transparent 11%),
+                  #fff8e9;
+    }
+    main {
+      width: min(100%, 440px);
+      padding: 32px 26px;
+      text-align: center;
+      background: #ffffff;
+      border: 4px solid #27233b;
+      border-radius: 28px;
+      box-shadow: 8px 8px 0 #27233b;
+    }
+    .tag {
+      display: inline-block;
+      padding: 7px 13px;
+      border: 2px solid #27233b;
+      border-radius: 999px;
+      background: #b8f0cf;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    h1 { margin: 16px 0 8px; font-size: clamp(28px, 8vw, 38px); }
+    .rules { margin: 0 auto 22px; max-width: 310px; color: #5e5a6e; line-height: 1.6; }
+    .score-card {
+      margin: 0 auto 18px;
+      padding: 18px;
+      border: 3px dashed #a69cf4;
+      border-radius: 20px;
+      background: #f3f0ff;
+    }
+    .score-label { color: #625b91; font-size: 14px; font-weight: 800; }
+    #score { margin: 3px 0; font-size: 64px; font-weight: 900; line-height: 1.1; }
+    #message { min-height: 30px; margin: 12px 0 18px; font-weight: 800; }
+    button {
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 18px;
+      border: 3px solid #27233b;
+      border-radius: 16px;
+      background: #ffca61;
+      color: #27233b;
+      font: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #27233b;
+      transition: transform 100ms ease, box-shadow 100ms ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 #27233b; }
+    button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #27233b; }
+    button:focus-visible { outline: 4px solid #7a70dc; outline-offset: 4px; }
+    button:disabled { cursor: default; background: #dedce5; }
+    #restart { margin-top: 12px; background: #b8f0cf; }
+    .hint { margin: 18px 0 0; color: #777286; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="tag">🎲 운 시험하기</span>
+    <h1>점수 운 게임</h1>
+    <p class="rules">점수는 1점부터 시작해요.<br>누를 때마다 50% 확률로 두 배, 50% 확률로 절반!</p>
+    <section class="score-card" aria-live="polite">
+      <div class="score-label">내 점수</div>
+      <div id="score">1</div>
+    </section>
+    <p id="message">점수 굴리기 버튼을 눌러 봐!</p>
+    <button id="roll" type="button">점수 굴리기 ✨</button>
+    <button id="restart" type="button" hidden>처음부터 다시 하기 ↻</button>
+    <p class="hint">처음 반으로 줄거나, 다시 1점이 되면 게임 끝!</p>
+  </main>
+  <script>
+    const scoreView = document.querySelector("#score");
+    const message = document.querySelector("#message");
+    const rollButton = document.querySelector("#roll");
+    const restartButton = document.querySelector("#restart");
+
+    let score = 1;
+    let turns = 0;
+
+    function showScore() {
+      scoreView.textContent = Number.isInteger(score) ? String(score) : score.toFixed(2);
+    }
+
+    function endGame(text) {
+      message.textContent = text;
+      rollButton.disabled = true;
+      restartButton.hidden = false;
+    }
+
+    rollButton.addEventListener("click", () => {
+      const doubled = Math.random() < 0.5;
+      turns += 1;
+
+      if (doubled) {
+        score *= 2;
+        showScore();
+        message.textContent = "두 배 성공! 다음엔 어떻게 될까?";
+        return;
+      }
+
+      score /= 2;
+      showScore();
+      if (turns === 1) {
+        endGame("처음부터 반이 됐어! 게임 끝 🥺");
+      } else if (score === 1) {
+        endGame("앗, 다시 1점이 됐어! 게임 끝 🎯");
+      } else {
+        message.textContent = "절반이 됐어! 아직 게임은 계속돼.";
+      }
+    });
+
+    restartButton.addEventListener("click", () => {
+      score = 1;
+      turns = 0;
+      showScore();
+      message.textContent = "점수 굴리기 버튼을 눌러 봐!";
+      rollButton.disabled = false;
+      restartButton.hidden = true;
+    });
+  </script>
+</body>
+</html>
