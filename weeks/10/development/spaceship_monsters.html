@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우주선 대 괴물</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: #080b20; color: #f5f4ff; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 18px; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 0%, #252965, #080b20 65%); }
+    main { width: min(100%, 900px); text-align: center; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; text-align: left; }
+    h1 { margin: 0; font-size: clamp(20px, 5vw, 30px); }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge { padding: 8px 12px; border: 1px solid #6a70be; border-radius: 999px; background: #171b42; font-size: 14px; font-weight: 800; }
+    .screen { position: relative; overflow: hidden; border: 3px solid #8586ff; border-radius: 20px; background: #080d29; box-shadow: 0 0 28px #6871ff55; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; touch-action: none; }
+    .choice { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: #080b20cc; }
+    .choice[hidden] { display: none; }
+    .choice-card { width: min(100%, 460px); padding: 22px; border: 2px solid #9b9cff; border-radius: 20px; background: #171b42; box-shadow: 0 0 30px #7780ff66; }
+    .choice-card h2 { margin: 0 0 8px; font-size: 25px; }
+    .choice-card p { margin: 0 0 16px; color: #d4d5f7; }
+    .choice-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .choice-buttons button { min-height: 74px; border: 2px solid #777ef0; border-radius: 14px; background: #292e68; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+    .choice-buttons button:hover, .choice-buttons button:focus-visible { background: #4249a0; outline: 3px solid #fff; outline-offset: 2px; }
+    .speed-choice { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: #080b20dd; }
+    .speed-choice[hidden] { display: none; }
+    .difficulty-choice { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: #080b20dd; }
+    .difficulty-choice[hidden] { display: none; }
+    .speed-card { width: min(100%, 500px); padding: 24px; border: 2px solid #9b9cff; border-radius: 20px; background: #171b42; box-shadow: 0 0 30px #7780ff66; }
+    .speed-card h2 { margin: 0 0 8px; font-size: 28px; }
+    .speed-card p { margin: 0 0 18px; color: #d4d5f7; }
+    .speed-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .speed-buttons button { min-height: 62px; border: 2px solid #777ef0; border-radius: 14px; background: #292e68; color: #fff; font: inherit; font-size: 20px; font-weight: 900; cursor: pointer; }
+    .speed-buttons button:hover, .speed-buttons button:focus-visible { background: #4249a0; outline: 3px solid #fff; outline-offset: 2px; }
+    .difficulty-buttons { grid-template-columns: 1fr 1fr; }
+    .skip-button { margin-top: 12px; padding: 10px 16px; border: 2px solid #9b9cff; border-radius: 12px; background: #292e68; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+    .skip-button:hover, .skip-button:focus-visible { background: #4249a0; outline: 3px solid #fff; outline-offset: 2px; }
+    .help { margin: 12px 0 0; color: #c5c8ed; font-size: 14px; line-height: 1.6; }
+    .pad { display: none; width: 160px; margin: 16px auto 0; grid-template: repeat(3, 48px) / repeat(3, 48px); gap: 4px; touch-action: none; }
+    .pad button { border: 1px solid #8586ff; border-radius: 12px; background: #24295b; color: white; font-size: 21px; font-weight: 900; touch-action: none; }
+    .pad button:active { background: #555ed0; }
+    @media (pointer: coarse) { .pad { display: grid; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>🚀 우주선 대 괴물</h1>
+      <div class="stats" aria-live="polite">
+        <span class="badge" id="level">레벨 1 / 10</span>
+        <span class="badge" id="progress">괴물 0 / 5</span>
+        <span class="badge" id="power-status">아이템 없음</span>
+      </div>
+    </header>
+    <div class="screen">
+      <canvas id="game" width="900" height="600" aria-label="우주선과 괴물 게임"></canvas>
+      <div class="choice" id="item-choice" hidden>
+        <div class="choice-card" role="dialog" aria-modal="true" aria-labelledby="choice-title">
+          <h2 id="choice-title">아이템을 골라 봐!</h2>
+          <p>하나만 고르면 바로 사용할 수 있어.</p>
+          <div class="choice-buttons">
+            <button type="button" data-choice="shield">🛡️ 실드<br>괴물 공격 1회 방어</button>
+            <button type="button" data-choice="power">⚡ 공격력 2배<br>10초 동안</button>
+            <button type="button" data-choice="speed">💨 이동 속도 2배<br>10초 동안</button>
+            <button type="button" data-choice="lightning">🌩️ 번개 회전<br>5초 동안 피해</button>
+          </div>
+        </div>
+      </div>
+      <div class="speed-choice" id="speed-choice">
+        <div class="speed-card" role="dialog" aria-modal="true" aria-labelledby="speed-title">
+          <h2 id="speed-title">🚀 우주선 속도를 골라!</h2>
+          <p>1은 천천히, 5는 빠르게 움직여.</p>
+          <div class="speed-buttons" aria-label="우주선 속도 선택">
+            <button type="button" data-speed="1">1</button>
+            <button type="button" data-speed="2">2</button>
+            <button type="button" data-speed="3">3</button>
+            <button type="button" data-speed="4">4</button>
+            <button type="button" data-speed="5">5</button>
+          </div>
+        </div>
+      </div>
+      <div class="difficulty-choice" id="difficulty-choice" hidden>
+        <div class="speed-card" role="dialog" aria-modal="true" aria-labelledby="difficulty-title">
+          <h2 id="difficulty-title">난이도를 골라!</h2>
+          <p>어려움에서는 일반 괴물도 탄환을 쏴.</p>
+          <div class="speed-buttons difficulty-buttons">
+            <button type="button" data-difficulty="easy">쉬움</button>
+            <button type="button" data-difficulty="hard">어려움</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="skip-button" id="skip-to-nine" type="button">⏭️ 레벨 9로 바로 가기</button>
+    <p class="help">조이콘 왼쪽 스틱이나 방향 버튼으로 움직여! 키보드는 방향키 또는 WASD.<br>공격은 자동이야. 괴물과 부딪히면 게임오버!</p>
+    <p class="help">보스는 빨간 탄환, 분신은 보라색 탄환을 쏴! 실드는 탄환이나 충돌을 한 번 막아줘.</p>
+    <p class="help">소행성도 1~5초 사이 무작위 간격으로 떨어져. 부딪히지 않게 피해!</p>
+    <p class="help">노란 별을 먹으면 20초 동안 무적이야!</p>
+    <div class="pad" aria-label="화면 방향 버튼">
+      <span></span><button data-dir="up" aria-label="위">▲</button><span></span>
+      <button data-dir="left" aria-label="왼쪽">◀</button><span></span><button data-dir="right" aria-label="오른쪽">▶</button>
+      <span></span><button data-dir="down" aria-label="아래">▼</button><span></span>
+    </div>
+  </main>
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+    const levelLabel = document.querySelector("#level");
+    const progressLabel = document.querySelector("#progress");
+    const powerStatus = document.querySelector("#power-status");
+    const scoreLabel = document.createElement("span");
+    scoreLabel.className = "badge";
+    document.querySelector(".stats").insertBefore(scoreLabel, powerStatus);
+    const itemChoice = document.querySelector("#item-choice");
+    const speedChoice = document.querySelector("#speed-choice");
+    const difficultyChoice = document.querySelector("#difficulty-choice");
+    const skipButton = document.querySelector("#skip-to-nine");
+    const W = canvas.width;
+    const H = canvas.height;
+    const keys = new Set();
+    const touchDirections = new Set();
+    const stars = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H, size: Math.random() * 2 + 0.5, speed: Math.random() * 28 + 12 }));
+    const player = { x: W / 2, y: H - 72, radius: 19, speed: 310, invuln: 0 };
+    let level = 1;
+    let killsThisLevel = 0;
+    let totalKills = 0;
+    let score = 0;
+    let spawnsThisLevel = 0;
+    let monsters = [];
+    let shots = [];
+    let enemyShots = [];
+    let boss = null;
+    let bossClones = [];
+    let popups = [];
+    let asteroids = [];
+    let fragments = [];
+    let explosionFx = [];
+    let asteroidTimer = 1 + Math.random() * 4;
+    let spawnTimer = 0.7;
+    let shotTimer = 0;
+    let itemTimer = 15;
+    let item = null;
+    let starTimer = 10 + Math.random() * 10;
+    let starItem = null;
+    let starInvuln = 0;
+    let choosingItem = false;
+    let shieldHits = 0;
+    let powerTimer = 0;
+    let speedTimer = 0;
+    let lightningTimer = 0;
+    let lightningAngle = 0;
+    let gameOver = false;
+    let won = false;
+    let started = false;
+    let speedLevel = 3;
+    let difficulty = "easy";
+    let lastTime = 0;
+    let gamepadSeen = false;
+
+    function updateHud() {
+      levelLabel.textContent = `레벨 ${level} / 10`;
+      progressLabel.textContent = boss ? `보스 HP ${boss.hp} / ${boss.maxHp} · 분신 ${bossClones.length}` : won ? "보스 격파!" : `괴물 ${killsThisLevel} / 5`;
+      scoreLabel.textContent = `점수 ${score}`;
+      const activeItems = [];
+      if (boss && !boss.clonesSpawned && boss.hp > boss.maxHp / 2) activeItems.push("보스전 공격력 5배");
+      if (shieldHits > 0) activeItems.push("실드 1회");
+      if (powerTimer > 0) activeItems.push(`공격력 2배 ${Math.ceil(powerTimer)}초`);
+      if (speedTimer > 0) activeItems.push(`속도 2배 ${Math.ceil(speedTimer)}초`);
+      if (lightningTimer > 0) activeItems.push(`번개 ${Math.ceil(lightningTimer)}초`);
+      if (starInvuln > 0) activeItems.push(`무적 ${Math.ceil(starInvuln)}초`);
+      powerStatus.textContent = activeItems.join(" · ") || "아이템 없음";
+    }
+
+    function resetGame() {
+      level = 1; killsThisLevel = 0; totalKills = 0; score = 0; spawnsThisLevel = 0;
+      monsters = []; shots = []; enemyShots = []; boss = null; bossClones = []; popups = []; asteroids = []; fragments = []; explosionFx = []; asteroidTimer = 1 + Math.random() * 4; spawnTimer = 0.7; shotTimer = 0;
+      itemTimer = 15; item = null; starTimer = 10 + Math.random() * 10; starItem = null; starInvuln = 0; choosingItem = false;
+      shieldHits = 0; powerTimer = 0; speedTimer = 0; lightningTimer = 0; lightningAngle = 0; itemChoice.hidden = true;
+      player.x = W / 2; player.y = H - 72;
+      player.invuln = 0;
+      gameOver = false; won = false;
+      updateHud();
+    }
+
+    function chooseSpeed(value) {
+      speedLevel = value;
+      player.speed = 150 + (speedLevel - 1) * 55;
+      resetGame();
+      started = false;
+      speedChoice.hidden = true;
+      difficultyChoice.hidden = false;
+    }
+
+    function chooseDifficulty(value) {
+      difficulty = value;
+      resetGame();
+      started = true;
+      difficultyChoice.hidden = true;
+    }
+
+    function showSpeedChoice() {
+      started = false;
+      speedChoice.hidden = false;
+      difficultyChoice.hidden = true;
+    }
+
+    function takePlayerHit() {
+      if (starInvuln > 0) return "star";
+      if (player.invuln > 0) return "safe";
+      if (shieldHits > 0) {
+        shieldHits--;
+        player.invuln = 0.5;
+        updateHud();
+        return "shield";
+      }
+      gameOver = true;
+      updateHud();
+      return "hit";
+    }
+
+    function jumpToLevelNine() {
+      player.speed = 150 + (speedLevel - 1) * 55;
+      resetGame();
+      level = 9;
+      killsThisLevel = 4;
+      started = true;
+      speedChoice.hidden = true;
+      difficultyChoice.hidden = true;
+      updateHud();
+    }
+
+    function getGamepadDirection() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      let dx = 0, dy = 0;
+      for (const pad of pads) {
+        if (!pad || !pad.connected) continue;
+        gamepadSeen = true;
+        const ax = pad.axes[0] || 0;
+        const ay = pad.axes[1] || 0;
+        if (Math.abs(ax) > 0.2) dx = ax;
+        if (Math.abs(ay) > 0.2) dy = ay;
+        if (pad.buttons[14]?.pressed) dx = -1;
+        if (pad.buttons[15]?.pressed) dx = 1;
+        if (pad.buttons[12]?.pressed) dy = -1;
+        if (pad.buttons[13]?.pressed) dy = 1;
+      }
+      return { dx, dy };
+    }
+
+    function direction() {
+      const pad = getGamepadDirection();
+      let dx = pad.dx, dy = pad.dy;
+      if (keys.has("ArrowLeft") || keys.has("a")) dx = -1;
+      if (keys.has("ArrowRight") || keys.has("d")) dx = 1;
+      if (keys.has("ArrowUp") || keys.has("w")) dy = -1;
+      if (keys.has("ArrowDown") || keys.has("s")) dy = 1;
+      if (touchDirections.has("left")) dx = -1;
+      if (touchDirections.has("right")) dx = 1;
+      if (touchDirections.has("up")) dy = -1;
+      if (touchDirections.has("down")) dy = 1;
+      const length = Math.hypot(dx, dy);
+      if (length > 1) { dx /= length; dy /= length; }
+      return { dx, dy };
+    }
+
+    function spawnMonster() {
+      const elite = spawnsThisLevel > 0 && spawnsThisLevel % 5 === 4;
+      spawnsThisLevel++;
+      const hp = level + (elite ? 3 : 0);
+      monsters.push({
+        x: 38 + Math.random() * (W - 76), y: -30,
+        radius: 18 + Math.min(level, 8) + (elite ? 6 : 0), hp, maxHp: hp,
+        speed: 42 + level * 6 + Math.random() * 16 + (elite ? 12 : 0),
+        drift: (Math.random() - 0.5) * 28,
+        hue: (275 + level * 37) % 360,
+        form: (level - 1) % 10,
+        shotTimer: 1.5 + Math.random() * 1.5,
+        elite
+      });
+    }
+
+    function shootAtPlayer(x, y, spread = 0, speed = 220, color = "#ff7d9b") {
+      const angle = Math.atan2(player.y - y, player.x - x) + spread;
+      enemyShots.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, radius: 7, color });
+    }
+
+    function lightningTouches(entity, dt) {
+      entity.lightningCooldown = Math.max(0, (entity.lightningCooldown || 0) - dt);
+      if (lightningTimer <= 0 || entity.lightningCooldown > 0) return false;
+      for (let i = 0; i < 3; i++) {
+        const angle = lightningAngle + i * Math.PI * 2 / 3;
+        const x = player.x + Math.cos(angle) * 54;
+        const y = player.y + Math.sin(angle) * 54;
+        if (Math.hypot(entity.x - x, entity.y - y) < entity.radius + 13) {
+          entity.lightningCooldown = 0.38;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function damageBoss(amount) {
+      if (!boss || boss.defeated) return;
+      boss.hp = Math.max(0, boss.hp - amount);
+      if (!boss.clonesSpawned && boss.hp <= boss.maxHp / 2) {
+        boss.clonesSpawned = true;
+        bossClones = [
+          { x: W * 0.28, y: 175, radius: 38, hp: 25, maxHp: 25, dx: -105, phase: 0, shotTimer: 1.3 },
+          { x: W * 0.72, y: 175, radius: 38, hp: 25, maxHp: 25, dx: 105, phase: Math.PI, shotTimer: 2.1 }
+        ];
+      }
+      if (boss.hp === 0) boss.defeated = true;
+    }
+
+    function defeatMonster(index) {
+      const defeated = monsters[index];
+      monsters.splice(index, 1);
+      totalKills++;
+      killsThisLevel++;
+      score += defeated.elite ? 60 : 10;
+      if (defeated.elite) popups.push({ x: defeated.x, y: defeated.y, text: "+50 보너스!", time: 1.2 });
+      if (killsThisLevel === 5) {
+        killsThisLevel = 0;
+        level++;
+        spawnsThisLevel = 0;
+        if (level === 10) {
+          monsters = [];
+          shots = [];
+          enemyShots = [];
+          bossClones = [];
+          boss = { x: W / 2, y: 125, radius: 60, hp: 100, maxHp: 100, dx: 145, shotTimer: 3, phase: 0, attackNumber: 0, patternName: "준비 중", clonesSpawned: false, defeated: false };
+        }
+      }
+      updateHud();
+    }
+
+    function update(dt) {
+      for (const star of stars) {
+        star.y += star.speed * dt;
+        if (star.y > H) { star.y = 0; star.x = Math.random() * W; }
+      }
+      if (!started || gameOver || choosingItem) return;
+      for (const popup of popups) { popup.y -= 34 * dt; popup.time -= dt; }
+      popups = popups.filter(popup => popup.time > 0);
+
+      if (powerTimer > 0) powerTimer = Math.max(0, powerTimer - dt);
+      if (speedTimer > 0) speedTimer = Math.max(0, speedTimer - dt);
+      if (lightningTimer > 0) { lightningTimer = Math.max(0, lightningTimer - dt); lightningAngle += dt * 5; }
+      if (starInvuln > 0) starInvuln = Math.max(0, starInvuln - dt);
+      if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+      itemTimer -= dt;
+      if (!item && itemTimer <= 0) {
+        item = { x: Math.random() * (W - 100) + 50, y: 85 + Math.random() * 170, phase: Math.random() * Math.PI * 2, drift: Math.random() < 0.5 ? -50 : 50 };
+        itemTimer = 15;
+      }
+      if (item) {
+        item.x += item.drift * dt;
+        if (item.x < 34 || item.x > W - 34) item.drift *= -1;
+        item.phase += dt * 3;
+        item.y += Math.sin(item.phase) * 13 * dt;
+        if (Math.hypot(item.x - player.x, item.y - player.y) < player.radius + 21) {
+          item = null;
+          itemTimer = 15;
+          choosingItem = true;
+          itemChoice.hidden = false;
+        }
+      }
+
+      starTimer -= dt;
+      if (!starItem && starTimer <= 0) {
+        starItem = { x: 36 + Math.random() * (W - 72), y: -24, radius: 17, speed: 85 + Math.random() * 35, drift: (Math.random() - 0.5) * 45, phase: Math.random() * Math.PI * 2 };
+        starTimer = 10 + Math.random() * 10;
+      }
+      if (starItem) {
+        starItem.phase += dt * 2.5;
+        starItem.x += starItem.drift * dt;
+        starItem.y += starItem.speed * dt;
+        if (starItem.x < 24 || starItem.x > W - 24) starItem.drift *= -1;
+        if (starItem.y > H + 30) starItem = null;
+        else if (Math.hypot(starItem.x - player.x, starItem.y - player.y) < starItem.radius + player.radius) {
+          starItem = null;
+          starInvuln = 20;
+          updateHud();
+        }
+      }
+
+      const move = direction();
+      const moveSpeed = player.speed * (speedTimer > 0 ? 2 : 1);
+      player.x = Math.max(24, Math.min(W - 24, player.x + move.dx * moveSpeed * dt));
+      player.y = Math.max(48, Math.min(H - 30, player.y + move.dy * moveSpeed * dt));
+
+      asteroidTimer -= dt;
+      if (asteroidTimer <= 0) {
+        const radius = 15 + Math.random() * 17;
+        const points = Array.from({ length: 9 }, () => 0.72 + Math.random() * 0.45);
+        asteroids.push({ x: 28 + Math.random() * (W - 56), y: -radius, radius, speed: 145 + Math.random() * 115, drift: (Math.random() - 0.5) * 90, angle: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 2.5, points, willBurst: Math.random() < 0.3, burstAt: 260 + Math.random() * (H - 370) });
+        asteroidTimer = 1 + Math.random() * 4;
+      }
+      for (let i = asteroids.length - 1; i >= 0; i--) {
+        const asteroid = asteroids[i];
+        asteroid.x += asteroid.drift * dt;
+        asteroid.y += asteroid.speed * dt;
+        asteroid.angle += asteroid.spin * dt;
+        if (asteroid.willBurst && asteroid.y >= asteroid.burstAt) {
+          explodeAsteroid(asteroid);
+          asteroids.splice(i, 1);
+          continue;
+        }
+        if (asteroid.y > H + asteroid.radius) { asteroids.splice(i, 1); continue; }
+        if (Math.hypot(asteroid.x - player.x, asteroid.y - player.y) < asteroid.radius + player.radius) {
+          takePlayerHit();
+          asteroids.splice(i, 1);
+          if (gameOver) break;
+        }
+      }
+      for (let i = fragments.length - 1; i >= 0; i--) {
+        const fragment = fragments[i];
+        fragment.prevX = fragment.x; fragment.prevY = fragment.y;
+        fragment.vy += 32 * dt;
+        fragment.x += fragment.vx * dt; fragment.y += fragment.vy * dt;
+        fragment.angle += fragment.spin * dt;
+        fragment.life -= dt;
+        if (fragment.life <= 0 || fragment.y > H + 20 || fragment.x < -20 || fragment.x > W + 20) {
+          fragments.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(fragment.x - player.x, fragment.y - player.y) < fragment.radius + player.radius) {
+          takePlayerHit();
+          fragments.splice(i, 1);
+          if (gameOver) break;
+        }
+      }
+      for (const fx of explosionFx) {
+        fx.life -= dt;
+        if (fx.kind === "ring") fx.radius += 175 * dt;
+        else {
+          fx.x += fx.vx * dt; fx.y += fx.vy * dt;
+          fx.vy += 60 * dt;
+        }
+      }
+      explosionFx = explosionFx.filter(fx => fx.life > 0);
+
+      shotTimer -= dt;
+      if (shotTimer <= 0) {
+        const bossPhaseBoost = boss && !boss.clonesSpawned && boss.hp > boss.maxHp / 2;
+        shots.push({ x: player.x, y: player.y - 23, speed: 520, damage: bossPhaseBoost ? 5 : powerTimer > 0 ? 2 : 1 });
+        shotTimer = 0.22;
+      }
+      for (const shot of shots) shot.y -= shot.speed * dt;
+      shots = shots.filter(shot => shot.y > -10);
+
+      if (level < 10) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnMonster();
+          spawnTimer = Math.max(0.48, 1.12 - level * 0.045);
+        }
+      }
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const monster = monsters[i];
+        monster.y += monster.speed * dt;
+        monster.x += monster.drift * dt;
+        if (monster.x < monster.radius || monster.x > W - monster.radius) monster.drift *= -1;
+        if (difficulty === "hard") {
+          monster.shotTimer -= dt;
+          if (monster.shotTimer <= 0) {
+            shootAtPlayer(monster.x, monster.y + monster.radius * 0.35, 0, 180 + level * 5, "#ffad61");
+            monster.shotTimer = Math.max(1.8, 3.6 - level * 0.14);
+          }
+        }
+        if (lightningTouches(monster, dt)) {
+          monster.hp--;
+          if (monster.hp <= 0) { defeatMonster(i); continue; }
+        }
+        if (Math.hypot(monster.x - player.x, monster.y - player.y) < monster.radius + player.radius - 4) {
+          const hit = takePlayerHit();
+          monsters.splice(i, 1);
+          if (gameOver) break;
+        }
+      }
+
+      if (boss) {
+        boss.phase += dt;
+        if (!boss.defeated) {
+          boss.x += boss.dx * dt;
+          boss.y = 125 + Math.sin(boss.phase * 1.5) * 20;
+          if (boss.x < boss.radius + 10 || boss.x > W - boss.radius - 10) boss.dx *= -1;
+          boss.shotTimer -= dt;
+          if (boss.shotTimer <= 0) {
+            boss.attackNumber++;
+            const originY = boss.y + boss.radius * 0.4;
+            const pattern = boss.attackNumber % 3;
+            if (pattern === 1) {
+              boss.patternName = "조준 부채꼴!";
+              for (let i = -2; i <= 2; i++) shootAtPlayer(boss.x, originY, i * 0.14, 255);
+            } else if (pattern === 2) {
+              boss.patternName = "8방향 별탄!";
+              for (let i = 0; i < 8; i++) {
+                const angle = i * Math.PI / 4 + boss.phase * 0.15;
+                enemyShots.push({ x: boss.x, y: originY, vx: Math.cos(angle) * 225, vy: Math.sin(angle) * 225, radius: 7 });
+              }
+            } else {
+              boss.patternName = "아래로 쓸어내린다!";
+              for (let i = -2; i <= 2; i++) enemyShots.push({ x: boss.x + i * 17, y: originY, vx: i * 34, vy: 255, radius: 7 });
+            }
+            boss.shotTimer = 3;
+          }
+          if (Math.hypot(boss.x - player.x, boss.y - player.y) < boss.radius + player.radius - 8) {
+            takePlayerHit();
+          }
+          if (lightningTouches(boss, dt)) damageBoss(1);
+        }
+        for (let i = bossClones.length - 1; i >= 0; i--) {
+          const clone = bossClones[i];
+          clone.phase += dt;
+          clone.x += clone.dx * dt;
+          clone.y = 175 + Math.sin(clone.phase * 2) * 24;
+          if (clone.x < clone.radius + 12 || clone.x > W - clone.radius - 12) clone.dx *= -1;
+          clone.shotTimer -= dt;
+          if (clone.shotTimer <= 0) {
+            shootAtPlayer(clone.x, clone.y + clone.radius * 0.35, 0, 220, "#c69aff");
+            clone.shotTimer = 2.4;
+          }
+          if (lightningTouches(clone, dt)) {
+            clone.hp--;
+            if (clone.hp <= 0) {
+              bossClones.splice(i, 1);
+              popups.push({ x: clone.x, y: clone.y, text: "분신 처치!", time: 1.2 });
+              continue;
+            }
+          }
+          if (Math.hypot(clone.x - player.x, clone.y - player.y) < clone.radius + player.radius - 6) {
+            const hit = takePlayerHit();
+            if (hit === "shield") bossClones.splice(i, 1);
+          }
+        }
+      }
+
+      for (let i = enemyShots.length - 1; i >= 0; i--) {
+        const shot = enemyShots[i];
+        shot.x += shot.vx * dt;
+        shot.y += shot.vy * dt;
+        if (shot.x < -20 || shot.x > W + 20 || shot.y < -20 || shot.y > H + 20) {
+          enemyShots.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(shot.x - player.x, shot.y - player.y) < shot.radius + player.radius) {
+          enemyShots.splice(i, 1);
+          takePlayerHit();
+          if (gameOver) break;
+        }
+      }
+
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const monster = monsters[i];
+        for (let j = shots.length - 1; j >= 0; j--) {
+          const shot = shots[j];
+          if (Math.hypot(monster.x - shot.x, monster.y - shot.y) < monster.radius + 7) {
+            shots.splice(j, 1);
+            monster.hp -= shot.damage;
+            if (monster.hp <= 0) { defeatMonster(i); break; }
+          }
+        }
+      }
+      if (boss && !gameOver) {
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const shot = shots[i];
+          let hit = false;
+          for (let j = bossClones.length - 1; j >= 0; j--) {
+            const clone = bossClones[j];
+            if (Math.hypot(clone.x - shot.x, clone.y - shot.y) < clone.radius + 8) {
+              shots.splice(i, 1);
+              clone.hp -= shot.damage;
+              hit = true;
+              if (clone.hp <= 0) {
+                bossClones.splice(j, 1);
+                popups.push({ x: clone.x, y: clone.y, text: "분신 처치!", time: 1.2 });
+              }
+              break;
+            }
+          }
+          if (hit || boss.defeated) continue;
+          if (Math.hypot(boss.x - shot.x, boss.y - shot.y) < boss.radius + 8) {
+            shots.splice(i, 1);
+            damageBoss(shot.damage);
+          }
+        }
+        if (boss && boss.defeated && bossClones.length === 0) {
+          boss = null;
+          won = true;
+          gameOver = true;
+          score += 500;
+          popups.push({ x: W / 2, y: H / 2, text: "+500 보스 보너스!", time: 2 });
+        }
+      }
+      updateHud();
+    }
+
+    function drawPlayer() {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      if (player.invuln > 0 && Math.floor(player.invuln * 12) % 2 === 0) ctx.globalAlpha = 0.38;
+      if (shieldHits > 0) {
+        ctx.strokeStyle = "#78f4ff"; ctx.lineWidth = 4; ctx.shadowColor = "#78f4ff"; ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.arc(0, 0, 33, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+      }
+      if (starInvuln > 0) {
+        const pulse = Math.sin(starInvuln * 7) * 3;
+        ctx.strokeStyle = "#ffe56e"; ctx.lineWidth = 3; ctx.shadowColor = "#ffe56e"; ctx.shadowBlur = 20;
+        ctx.beginPath(); ctx.arc(0, 0, 43 + pulse, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+        for (let i = 0; i < 4; i++) {
+          const a = starInvuln * 2 + i * Math.PI / 2;
+          ctx.fillStyle = "#fff5ae"; ctx.beginPath(); ctx.arc(Math.cos(a) * 43, Math.sin(a) * 43, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.fillStyle = "#ffb84d";
+      ctx.beginPath(); ctx.moveTo(-8, 17); ctx.lineTo(0, 35 + Math.random() * 6); ctx.lineTo(8, 17); ctx.fill();
+      ctx.fillStyle = "#9cf6ff";
+      ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(21, 19); ctx.lineTo(0, 11); ctx.lineTo(-21, 19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#5262d8";
+      ctx.beginPath(); ctx.ellipse(0, -3, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff1a6";
+      ctx.beginPath(); ctx.arc(0, -5, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLightningOrbit() {
+      if (lightningTimer <= 0) return;
+      ctx.save();
+      ctx.strokeStyle = "#5cecff"; ctx.lineWidth = 2; ctx.globalAlpha = 0.35;
+      ctx.beginPath(); ctx.arc(player.x, player.y, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 3; i++) {
+        const angle = lightningAngle + i * Math.PI * 2 / 3;
+        const x = player.x + Math.cos(angle) * 54;
+        const y = player.y + Math.sin(angle) * 54;
+        ctx.shadowColor = "#7df6ff"; ctx.shadowBlur = 18; ctx.strokeStyle = "#b9fbff"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x - 5, y - 13); ctx.lineTo(x + 2, y - 3); ctx.lineTo(x - 3, y + 1); ctx.lineTo(x + 6, y + 13); ctx.stroke();
+        ctx.fillStyle = "#72ecff"; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawMonster(monster) {
+      ctx.save(); ctx.translate(monster.x, monster.y);
+      const r = monster.radius;
+      ctx.fillStyle = `hsl(${monster.hue} 85% ${monster.elite ? 62 : 56}%)`;
+      ctx.strokeStyle = monster.elite ? "#ffe784" : `hsl(${monster.hue} 80% 78%)`;
+      ctx.lineWidth = monster.elite ? 4 : 2;
+      if (monster.elite) { ctx.shadowColor = "#ffd86b"; ctx.shadowBlur = 18; }
+      ctx.beginPath();
+      switch (monster.form) {
+        case 0: ctx.ellipse(0, 0, r, r * 0.82, 0, 0, Math.PI * 2); break;
+        case 1:
+          ctx.moveTo(-r, -r * 0.1); ctx.lineTo(-r * 0.68, -r * 0.58); ctx.lineTo(-r * 0.42, -r * 0.35);
+          ctx.lineTo(0, -r); ctx.lineTo(r * 0.42, -r * 0.35); ctx.lineTo(r * 0.68, -r * 0.58);
+          ctx.lineTo(r, -r * 0.1); ctx.lineTo(r * 0.72, r * 0.72); ctx.lineTo(-r * 0.72, r * 0.72); ctx.closePath(); break;
+        case 2: ctx.rect(-r * 0.78, -r * 0.72, r * 1.56, r * 1.44); break;
+        case 3: ctx.ellipse(0, -r * 0.16, r * 0.78, r * 0.7, 0, 0, Math.PI * 2); break;
+        case 4: ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath(); break;
+        case 5:
+          ctx.moveTo(-r * 0.8, -r * 0.5); ctx.lineTo(-r * 1.3, -r * 0.8); ctx.lineTo(-r * 1.05, -r * 0.1);
+          ctx.lineTo(-r, r * 0.5); ctx.lineTo(-r * 0.55, r * 0.8); ctx.lineTo(r * 0.55, r * 0.8);
+          ctx.lineTo(r, r * 0.5); ctx.lineTo(r * 1.05, -r * 0.1); ctx.lineTo(r * 1.3, -r * 0.8); ctx.lineTo(r * 0.8, -r * 0.5); ctx.closePath(); break;
+        case 6:
+          for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 6; const x = Math.cos(a) * r; const y = Math.sin(a) * r * 0.85; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.closePath(); break;
+        case 7:
+          ctx.moveTo(-r * 1.2, -r * 0.45); ctx.lineTo(-r * 0.55, -r * 0.18); ctx.lineTo(0, -r * 0.72);
+          ctx.lineTo(r * 0.55, -r * 0.18); ctx.lineTo(r * 1.2, -r * 0.45); ctx.lineTo(r * 0.9, r * 0.65);
+          ctx.lineTo(0, r * 0.88); ctx.lineTo(-r * 0.9, r * 0.65); ctx.closePath(); break;
+        case 8:
+          for (let i = 0; i < 10; i++) { const a = Math.PI * i / 5 - Math.PI / 2; const size = i % 2 ? r * 0.48 : r; const x = Math.cos(a) * size; const y = Math.sin(a) * size; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.closePath(); break;
+        default:
+          for (let i = 0; i < 12; i++) { const a = Math.PI * i / 6 - Math.PI / 2; const size = i % 2 ? r * 0.74 : r; const x = Math.cos(a) * size; const y = Math.sin(a) * size; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.closePath(); break;
+      }
+      ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+      if (monster.form === 3) {
+        ctx.strokeStyle = `hsl(${monster.hue} 85% 62%)`; ctx.lineWidth = 5;
+        for (const side of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(side * r * 0.5, r * 0.3); ctx.quadraticCurveTo(side * r * 0.8, r, side * r * 0.55, r * 1.25); ctx.stroke(); }
+      }
+      if (monster.elite) { ctx.fillStyle = "#ffe784"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center"; ctx.fillText("★", 0, -r - 8); }
+      ctx.fillStyle = "#fff";
+      if (monster.form === 9) {
+        for (const ex of [-r * 0.45, 0, r * 0.45]) { ctx.beginPath(); ctx.arc(ex, -r * 0.08, 4.2, 0, Math.PI * 2); ctx.fill(); }
+      } else {
+        ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 0.08, 4.5, 6, 0, 0, Math.PI * 2); ctx.ellipse(r * 0.3, -r * 0.08, 4.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#262242";
+      ctx.beginPath(); ctx.arc(-r * 0.28, 0, 2.2, 0, Math.PI * 2); ctx.arc(r * 0.32, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#382047"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, r * 0.23, 5, 0.15, Math.PI - 0.15); ctx.stroke();
+      const barW = monster.radius * (monster.elite ? 2.3 : 1.8);
+      const barY = -monster.radius - (monster.elite ? 15 : 9);
+      ctx.fillStyle = "#332751"; ctx.fillRect(-barW / 2, barY, barW, 4);
+      ctx.fillStyle = "#8dff9e"; ctx.fillRect(-barW / 2, barY, barW * monster.hp / monster.maxHp, 4);
+      ctx.restore();
+    }
+
+    function drawMonsterScorePopups() {
+      for (const popup of popups) {
+        ctx.globalAlpha = Math.min(1, popup.time);
+        ctx.fillStyle = "#ffe784"; ctx.font = "bold 19px 'Malgun Gothic', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(popup.text, popup.x, popup.y);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawBoss() {
+      if (!boss || boss.defeated) return;
+      ctx.save(); ctx.translate(boss.x, boss.y);
+      ctx.shadowColor = "#ff386d"; ctx.shadowBlur = 28;
+      ctx.fillStyle = "#96355f"; ctx.strokeStyle = "#ffc0d3"; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-boss.radius, -5); ctx.lineTo(-boss.radius * 0.72, -boss.radius * 0.7);
+      ctx.lineTo(-boss.radius * 0.35, -boss.radius * 0.5); ctx.lineTo(0, -boss.radius * 0.95);
+      ctx.lineTo(boss.radius * 0.35, -boss.radius * 0.5); ctx.lineTo(boss.radius * 0.72, -boss.radius * 0.7);
+      ctx.lineTo(boss.radius, -5); ctx.lineTo(boss.radius * 0.82, boss.radius * 0.62);
+      ctx.lineTo(boss.radius * 0.35, boss.radius * 0.82); ctx.lineTo(0, boss.radius * 0.62);
+      ctx.lineTo(-boss.radius * 0.35, boss.radius * 0.82); ctx.lineTo(-boss.radius * 0.82, boss.radius * 0.62); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff1a8";
+      for (const eyeX of [-27, 0, 27]) { ctx.beginPath(); ctx.ellipse(eyeX, -5, 8, 13, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = "#3b1639";
+      for (const eyeX of [-27, 0, 27]) { ctx.beginPath(); ctx.arc(eyeX, -3, 4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = "#3b1639"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-20, 23); ctx.lineTo(0, 33); ctx.lineTo(20, 23); ctx.stroke();
+      ctx.restore();
+      const barW = 360;
+      ctx.fillStyle = "#f5f4ff"; ctx.font = "bold 18px 'Malgun Gothic', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("최종 보스", W / 2, 29);
+      ctx.fillStyle = "#35122b"; ctx.fillRect((W - barW) / 2, 39, barW, 12);
+      ctx.fillStyle = "#ff547d"; ctx.fillRect((W - barW) / 2, 39, barW * Math.max(0, boss.hp) / boss.maxHp, 12);
+      ctx.fillStyle = "#ffd6e3"; ctx.font = "bold 16px 'Malgun Gothic', sans-serif";
+      ctx.fillText(boss.patternName, W / 2, 76);
+    }
+
+    function drawBossClone(clone) {
+      ctx.save(); ctx.translate(clone.x, clone.y); ctx.globalAlpha = 0.78;
+      ctx.shadowColor = "#b286ff"; ctx.shadowBlur = 22;
+      ctx.fillStyle = "#7354c9"; ctx.strokeStyle = "#d8c7ff"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-clone.radius, 0); ctx.lineTo(-clone.radius * 0.7, -clone.radius * 0.65);
+      ctx.lineTo(-clone.radius * 0.3, -clone.radius * 0.45); ctx.lineTo(0, -clone.radius * 0.9);
+      ctx.lineTo(clone.radius * 0.3, -clone.radius * 0.45); ctx.lineTo(clone.radius * 0.7, -clone.radius * 0.65);
+      ctx.lineTo(clone.radius, 0); ctx.lineTo(clone.radius * 0.6, clone.radius * 0.75);
+      ctx.lineTo(0, clone.radius * 0.55); ctx.lineTo(-clone.radius * 0.6, clone.radius * 0.75); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(-11, -4, 5, 0, Math.PI * 2); ctx.arc(11, -4, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#35145f";
+      ctx.beginPath(); ctx.arc(-11, -3, 2.5, 0, Math.PI * 2); ctx.arc(11, -3, 2.5, 0, Math.PI * 2); ctx.fill();
+      const barW = clone.radius * 2;
+      ctx.fillStyle = "#281c43"; ctx.fillRect(-barW / 2, -clone.radius - 11, barW, 5);
+      ctx.fillStyle = "#caa9ff"; ctx.fillRect(-barW / 2, -clone.radius - 11, barW * clone.hp / clone.maxHp, 5);
+      ctx.globalAlpha = 1; ctx.restore();
+    }
+
+    function drawAsteroid(asteroid) {
+      ctx.save(); ctx.translate(asteroid.x, asteroid.y); ctx.rotate(asteroid.angle);
+      ctx.fillStyle = "#8189a2"; ctx.strokeStyle = "#c5cbe0"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < asteroid.points.length; i++) {
+        const angle = i * Math.PI * 2 / asteroid.points.length;
+        const r = asteroid.radius * asteroid.points[i];
+        const x = Math.cos(angle) * r, y = Math.sin(angle) * r;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#626a83";
+      ctx.beginPath(); ctx.arc(-asteroid.radius * 0.28, -asteroid.radius * 0.12, asteroid.radius * 0.19, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(asteroid.radius * 0.3, asteroid.radius * 0.25, asteroid.radius * 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawStarItem(star) {
+      const bob = Math.sin(star.phase * 2) * 5;
+      ctx.save(); ctx.translate(star.x, star.y + bob); ctx.rotate(star.phase * 0.35);
+      ctx.shadowColor = "#ffe56e"; ctx.shadowBlur = 25;
+      const gradient = ctx.createRadialGradient(-4, -5, 2, 0, 0, star.radius * 1.5);
+      gradient.addColorStop(0, "#fffde1"); gradient.addColorStop(0.45, "#ffe56e"); gradient.addColorStop(1, "#ff9f43");
+      ctx.fillStyle = gradient; ctx.strokeStyle = "#fff7c2"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI / 5;
+        const radius = i % 2 === 0 ? star.radius : star.radius * 0.44;
+        const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function explodeAsteroid(asteroid) {
+      const colors = ["#73f5ff", "#ffd166", "#ff86c8", "#c5a3ff"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const shardCount = 8;
+      for (let i = 0; i < shardCount; i++) {
+        const angle = Math.PI * (0.16 + 0.68 * i / (shardCount - 1));
+        const speed = 135 + Math.random() * 115;
+        fragments.push({
+          x: asteroid.x, y: asteroid.y, prevX: asteroid.x, prevY: asteroid.y,
+          vx: Math.cos(angle) * speed + asteroid.drift * 0.25,
+          vy: Math.sin(angle) * speed + asteroid.speed * 0.18,
+          radius: 6 + Math.random() * 4, angle: Math.random() * Math.PI,
+          spin: (Math.random() - 0.5) * 9, life: 3.1, maxLife: 3.1,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+      explosionFx.push({ kind: "ring", x: asteroid.x, y: asteroid.y, radius: 5, life: 0.55, maxLife: 0.55, color });
+      for (let i = 0; i < 24; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 55 + Math.random() * 190;
+        explosionFx.push({
+          kind: "spark", x: asteroid.x, y: asteroid.y,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * 4, life: 0.45 + Math.random() * 0.5,
+          maxLife: 0.95, color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    function drawExplosionEffects() {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      for (const fx of explosionFx) {
+        const alpha = Math.max(0, fx.life / fx.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = fx.color; ctx.shadowBlur = 18; ctx.strokeStyle = fx.color; ctx.fillStyle = fx.color;
+        if (fx.kind === "ring") {
+          ctx.lineWidth = 4 * alpha + 1;
+          ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(fx.x, fx.y); ctx.lineTo(fx.x - fx.vx * 0.035, fx.y - fx.vy * 0.035); ctx.stroke();
+          ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.size * alpha, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawFragment(fragment) {
+      const alpha = Math.max(0, fragment.life / fragment.maxLife);
+      ctx.save(); ctx.globalAlpha = alpha * 0.55; ctx.strokeStyle = fragment.color; ctx.lineWidth = 3; ctx.shadowColor = fragment.color; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(fragment.prevX, fragment.prevY); ctx.lineTo(fragment.x, fragment.y); ctx.stroke();
+      ctx.globalAlpha = alpha; ctx.translate(fragment.x, fragment.y); ctx.rotate(fragment.angle);
+      ctx.shadowColor = fragment.color; ctx.shadowBlur = 14; ctx.strokeStyle = fragment.color; ctx.fillStyle = "#b6c1d8"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-fragment.radius, -fragment.radius * 0.5); ctx.lineTo(fragment.radius * 0.7, -fragment.radius * 0.8);
+      ctx.lineTo(fragment.radius, fragment.radius * 0.45); ctx.lineTo(-fragment.radius * 0.15, fragment.radius); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawOverlay(title, subtitle, color) {
+      ctx.fillStyle = "#080b20cc"; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.fillStyle = color; ctx.font = "900 54px 'Malgun Gothic', sans-serif";
+      ctx.fillText(title, W / 2, H / 2 - 30);
+      ctx.fillStyle = "#f5f4ff"; ctx.font = "700 24px 'Malgun Gothic', sans-serif";
+      ctx.fillText(subtitle, W / 2, H / 2 + 18);
+      ctx.fillStyle = "#c5c8ed"; ctx.font = "18px 'Malgun Gothic', sans-serif";
+      ctx.fillText("화면을 누르거나 Enter 키로 다시 시작", W / 2, H / 2 + 62);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const gradient = ctx.createLinearGradient(0, 0, 0, H);
+      gradient.addColorStop(0, "#10153d"); gradient.addColorStop(1, "#080b20");
+      ctx.fillStyle = gradient; ctx.fillRect(0, 0, W, H);
+      for (const star of stars) {
+        ctx.globalAlpha = 0.45 + star.size / 4;
+        ctx.fillStyle = "#e8efff"; ctx.beginPath(); ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const shot of shots) {
+        ctx.shadowColor = "#ffe97a"; ctx.shadowBlur = 12; ctx.fillStyle = "#fff3a1";
+        ctx.beginPath(); ctx.ellipse(shot.x, shot.y, 4, 11, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      for (const shot of enemyShots) {
+        ctx.shadowColor = shot.color || "#ff527f"; ctx.shadowBlur = 13; ctx.fillStyle = shot.color || "#ff7d9b";
+        ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      asteroids.forEach(drawAsteroid);
+      drawExplosionEffects();
+      fragments.forEach(drawFragment);
+      if (item) {
+        const bob = Math.sin(item.phase * 2) * 4;
+        ctx.save(); ctx.translate(item.x, item.y + bob); ctx.rotate(item.phase * 0.4);
+        ctx.shadowColor = "#8ef9ff"; ctx.shadowBlur = 18; ctx.fillStyle = "#ffe66d";
+        ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(16, 0); ctx.lineTo(0, 19); ctx.lineTo(-16, 0); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0; ctx.fillStyle = "#382c77"; ctx.font = "bold 17px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", 0, 1);
+        ctx.restore();
+      }
+      if (starItem) drawStarItem(starItem);
+      monsters.forEach(drawMonster);
+      drawBoss();
+      bossClones.forEach(drawBossClone);
+      drawMonsterScorePopups();
+      drawPlayer();
+      drawLightningOrbit();
+      if (!gamepadSeen && !gameOver) {
+        ctx.fillStyle = "#aeb5ed"; ctx.font = "16px 'Malgun Gothic', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("아이템은 15초마다 나타나! · 조이콘 연결을 기다리는 중", 18, H - 17);
+      } else if (!gameOver) {
+        ctx.fillStyle = "#aeb5ed"; ctx.font = "16px 'Malgun Gothic', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("아이템은 15초마다 나타나!", 18, H - 17);
+      }
+      if (gameOver) {
+        drawOverlay(won ? "🎉 레벨 10 달성!" : "💥 게임오버", won ? "우주 괴물을 모두 물리쳤어!" : `레벨 ${level} · 괴물 ${totalKills}마리 처치`, won ? "#9cffc1" : "#ff9eae");
+      }
+    }
+
+    function frame(time) {
+      const dt = Math.min((time - (lastTime || time)) / 1000, 0.04);
+      lastTime = time;
+      update(dt); draw();
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener("keydown", event => {
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      keys.add(key);
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key)) event.preventDefault();
+      if (event.key === "Enter" && gameOver) showSpeedChoice();
+      if (!started && !speedChoice.hidden && /^[1-5]$/.test(event.key)) chooseSpeed(Number(event.key));
+    });
+    window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+    window.addEventListener("gamepadconnected", () => { gamepadSeen = true; });
+    canvas.addEventListener("pointerdown", () => { if (gameOver) showSpeedChoice(); });
+    speedChoice.querySelectorAll("[data-speed]").forEach(button => {
+      button.addEventListener("click", () => chooseSpeed(Number(button.dataset.speed)));
+    });
+    difficultyChoice.querySelectorAll("[data-difficulty]").forEach(button => {
+      button.addEventListener("click", () => chooseDifficulty(button.dataset.difficulty));
+    });
+    skipButton.addEventListener("click", jumpToLevelNine);
+    itemChoice.querySelectorAll("[data-choice]").forEach(button => {
+      button.addEventListener("click", () => {
+        if (button.dataset.choice === "shield") shieldHits = 1;
+        else if (button.dataset.choice === "power") powerTimer = 10;
+        else if (button.dataset.choice === "speed") speedTimer = 10;
+        else lightningTimer = 5;
+        choosingItem = false;
+        itemChoice.hidden = true;
+        updateHud();
+      });
+    });
+    document.querySelectorAll(".pad button").forEach(button => {
+      const dir = button.dataset.dir;
+      button.addEventListener("pointerdown", event => { event.preventDefault(); touchDirections.add(dir); button.setPointerCapture(event.pointerId); });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, () => touchDirections.delete(dir));
+    });
+    updateHud();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
