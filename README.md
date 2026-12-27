@@ -68,7 +68,8 @@ VS Code에서 새 **빈 폴더**를 열고 [10주차 멘토용 시작 프롬프�
 | 9주차 | 배열과 부스터 레이스 | [수업 PPT](weeks/09/C%EC%96%B8%EC%96%B4_9%EC%A3%BC%EC%B0%A8_%EB%B0%B0%EC%97%B4%EA%B3%BC_%EB%B6%80%EC%8A%A4%ED%84%B0%EB%A0%88%EC%9D%B4%EC%8A%A4.pptx) · [기존 연습용 코드](weeks/09/practice/) |
 | 10주차 특강 | 챗GPT 소개와 학생이 고른 게임 만들기 | [수업 PPT](weeks/10/10%EC%A3%BC%EC%B0%A8_%EC%B1%97GPT%EC%99%80_%EB%82%B4%EA%B0%80_%EA%B3%A0%EB%A5%B8_%EA%B2%8C%EC%9E%84_%EB%A7%8C%EB%93%A4%EA%B8%B0.pptx) · [특강 안내](weeks/10/README.md) |
 | 11주차 | 배열 처음부터, 괴물 체력 칸 | [수업 PPT](weeks/11/11%EC%A3%BC%EC%B0%A8_%EB%B0%B0%EC%97%B4_%EC%B2%98%EC%9D%8C%EB%B6%80%ED%84%B0_%EA%B4%B4%EB%AC%BC%EC%B2%B4%EB%A0%A5.pptx) |
+| 12주차 | 3주 만에 다시 만드는 게임 점수판 | [전체 복습 PPT](weeks/12/12주차_C언어_전체복습.pptx) |
 
 수업 자료는 `weeks/NN/`에, 보충 활동은 해당 주차의 `extras/`에 둡니다.
 
-다음 회차를 준비할 때는 [수업 인수인계 로그](mentoring_log.md)를 참고합니다.
+다음 주차를 준비할 때는 [수업 인수인계 로그](mentoring_log.md)를 참고합니다.
